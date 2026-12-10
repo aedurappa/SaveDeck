@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=SaveDeck
+Comment=Game save sync
+Exec=savedeck
+Icon=savedeck
+Categories=Utility;Game;
+Terminal=false

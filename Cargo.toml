@@ -1,0 +1,48 @@
+[package]
+name = "savedeck"
+version = "2.1.0"
+edition = "2021"
+authors = ["Aedurappa"]
+license = "GPL-3.0-only"
+repository = "https://github.com/aedurappa/SaveDeck"
+description = "Game save sync for games without Steam Cloud"
+
+[lib]
+name = "savedeck"
+path = "src/lib.rs"
+
+[[bin]]
+name = "savedeck"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+webbrowser = "1"
+dirs = "5"
+gethostname = "0.5"
+if-addrs = "0.13"
+socket2 = "0.5"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "links", "glow", "wayland", "x11"] }
+# eframe 의 기본 기능을 끄면 winit 기본 기능도 꺼지므로 직접 켠다 (eframe 기본 구성과 같게)
+winit = "0.30"
+image = { version = "0.25", default-features = false, features = ["png"] }
+ab_glyph = "0.2"
+sys-locale = "0.3"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

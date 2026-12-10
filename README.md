@@ -42,6 +42,18 @@ Download the latest version from the **[Releases page](https://github.com/aedura
 
 From version 2.1, click **Update** at the top of SaveDeck to check for a new version. If there is one, SaveDeck asks before downloading, replaces itself, and restarts. Your game list, settings and Google sign-in are kept.
 
+### Build from source
+
+SaveDeck is written in Rust. The build runs inside Docker, so you only need [Docker Desktop](https://www.docker.com/products/docker-desktop/) on Windows.
+
+```powershell
+.\build.ps1 test    # run the tests
+.\build.ps1 build   # build dist\SaveDeck.exe and dist\SaveDeck-x86_64.AppImage
+.\build.ps1         # both
+```
+
+The first run creates the build image, which takes a few minutes.
+
 ### Privacy
 
 SaveDeck sends nothing to the developer's servers. See the [Privacy Policy](https://aedurappa.github.io/SaveDeck/privacy.html).
@@ -91,6 +103,18 @@ Open source libraries used by SaveDeck and their licenses: [THIRD_PARTY_LICENSES
 - 스팀덱 / 리눅스: `SaveDeck-x86_64.AppImage`. 게임 목록과 설정은 `~/.config/SaveDeck/` 에 저장됩니다.
 
 2.1 버전부터는 SaveDeck 위쪽의 **[업데이트]** 를 누르면 새 버전이 있는지 확인합니다. 새 버전이 있으면 받을지 물어본 뒤, 파일을 바꾸고 다시 시작합니다. 게임 목록, 설정, 구글 로그인 정보는 그대로 유지됩니다.
+
+### 소스로 빌드하기
+
+SaveDeck은 Rust로 작성되었습니다. 빌드는 Docker 안에서 진행되므로, Windows에는 [Docker Desktop](https://www.docker.com/products/docker-desktop/)만 있으면 됩니다.
+
+```powershell
+.\build.ps1 test    # 테스트 실행
+.\build.ps1 build   # dist\SaveDeck.exe 와 dist\SaveDeck-x86_64.AppImage 만들기
+.\build.ps1         # 둘 다
+```
+
+처음 실행할 때는 빌드 환경을 만드느라 몇 분 걸립니다.
 
 ### 개인정보
 
