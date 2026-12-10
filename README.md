@@ -27,23 +27,30 @@ Register a game by name on each device, and SaveDeck keeps the saves of games wi
 
 ### Google Drive setup
 
-Google Drive sync needs a free Client ID that you create once in Google Cloud.
+Google Drive sync needs a free Client ID and Client secret that you create once in Google Cloud.
+The client secret may be shown only once, when it is created. If you lost it, open your client at <https://console.cloud.google.com/auth/clients> and click **Add secret** to make a new one ([details](GOOGLE_DRIVE_SETUP.md#finding-the-client-secret-later)).
 Follow the step-by-step guide: **[Google Drive Setup Guide](GOOGLE_DRIVE_SETUP.md)**.
 
 It covers creating the project, enabling the Drive API, the data access scope, test users, creating the client, publishing the app (optional), and the limits when the app is not published (for example, signing in again every 7 days).
 
-### Run from source
+### Download and update
 
-```powershell
-pip install -r requirements.txt
-python main.py
-```
+Download the latest version from the **[Releases page](https://github.com/aedurappa/SaveDeck/releases)**.
 
-Build a Windows executable: `.\build.ps1` (requires PyInstaller).
+- Windows: `SaveDeck.exe`. Keep it in its own folder. Your game list and settings are saved next to it.
+- Steam Deck / Linux: `SaveDeck-x86_64.AppImage`. Your game list and settings are saved in `~/.config/SaveDeck/`.
+
+From version 2.1, click **Update** at the top of SaveDeck to check for a new version. If there is one, SaveDeck asks before downloading, replaces itself, and restarts. Your game list, settings and Google sign-in are kept.
 
 ### Privacy
 
 SaveDeck sends nothing to the developer's servers. See the [Privacy Policy](https://aedurappa.github.io/SaveDeck/privacy.html).
+The **Update** button only asks GitHub for the latest release.
+
+### License
+
+SaveDeck is free software under the [GNU General Public License v3.0](LICENSE).
+Open source libraries used by SaveDeck and their licenses: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
 ---
 
@@ -70,20 +77,27 @@ SaveDeck sends nothing to the developer's servers. See the [Privacy Policy](http
 
 ### 구글 드라이브 설정
 
-구글 드라이브 동기화를 쓰려면 Google Cloud에서 무료 클라이언트 ID를 한 번 발급받아야 합니다.
+구글 드라이브 동기화를 쓰려면 Google Cloud에서 무료 클라이언트 ID와 클라이언트 보안 비밀번호를 한 번 발급받아야 합니다.
+보안 비밀번호는 만들 때 한 번만 보일 수 있습니다. 잃어버렸다면 <https://console.cloud.google.com/auth/clients> 에서 클라이언트를 열고 **[보안 비밀번호 추가]** 를 눌러 새로 만들면 됩니다 ([자세히](GOOGLE_DRIVE_SETUP.ko.md#클라이언트-보안-비밀번호를-나중에-찾을-때)).
 단계별 안내는 **[구글 드라이브 설정 가이드](GOOGLE_DRIVE_SETUP.ko.md)** 를 참고해 주시기 바랍니다.
 
 프로젝트 만들기, Drive API 사용 설정, 데이터 액세스 범위, 테스트 사용자, 클라이언트 만들기, 앱 게시(선택 사항), 그리고 게시하지 않았을 때의 제한(7일마다 다시 로그인 등)을 다룹니다.
 
-### 소스로 실행
+### 내려받기와 업데이트
 
-```powershell
-pip install -r requirements.txt
-python main.py
-```
+최신 버전은 **[릴리스 페이지](https://github.com/aedurappa/SaveDeck/releases)** 에서 내려받습니다.
 
-Windows 실행 파일 빌드: `.\build.ps1` (PyInstaller 필요)
+- Windows: `SaveDeck.exe`. 따로 폴더를 하나 만들어 넣어 두십시오. 게임 목록과 설정이 같은 폴더에 저장됩니다.
+- 스팀덱 / 리눅스: `SaveDeck-x86_64.AppImage`. 게임 목록과 설정은 `~/.config/SaveDeck/` 에 저장됩니다.
+
+2.1 버전부터는 SaveDeck 위쪽의 **[업데이트]** 를 누르면 새 버전이 있는지 확인합니다. 새 버전이 있으면 받을지 물어본 뒤, 파일을 바꾸고 다시 시작합니다. 게임 목록, 설정, 구글 로그인 정보는 그대로 유지됩니다.
 
 ### 개인정보
 
 SaveDeck은 개발자 서버로 어떤 정보도 보내지 않습니다. [개인정보처리방침](https://aedurappa.github.io/SaveDeck/privacy.html)을 참고해 주시기 바랍니다.
+**[업데이트]** 버튼은 GitHub에 최신 릴리스 정보만 물어봅니다.
+
+### 라이선스
+
+SaveDeck은 [GNU GPL v3.0](LICENSE) 라이선스를 따르는 자유 소프트웨어입니다.
+SaveDeck이 사용하는 오픈소스 라이브러리와 각 라이선스는 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) 에 있습니다.

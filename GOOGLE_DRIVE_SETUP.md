@@ -102,7 +102,24 @@ While the app is not published ("Testing"), **only test users can sign in**.
    - **Client secret**
 
 > The secret may only be shown at creation time. Download the JSON or copy it right away.
-> If you lose it, open the `SaveDeck` client in **Clients** and add a new secret.
+
+### Finding the client secret later
+
+1. Open <https://console.cloud.google.com/auth/clients>. Check that the right project is selected at the top.
+2. Click your **Desktop client** (`SaveDeck`) in the list.
+3. If the value is visible under **Client secret** on the right, copy it.
+
+**If the value is hidden**
+
+Recently created clients show the secret only once, when it is created. In that case, make a new one:
+
+1. On the same screen, click **Add secret** (보안 비밀번호 추가).
+2. Copy the new value right away.
+3. In SaveDeck, open **구글 드라이브 연결** (Google Drive connect), replace only the secret, and click **구글 로그인** (Google sign-in).
+
+- The Client ID does not change. You do not need a new client.
+- If you **disable or delete** the old secret, every device still using it is signed out. Enter the new value on those devices and sign in again.
+- Treat the secret like a password. Do not show it to others or post it online.
 
 ## 7. Connect SaveDeck
 
@@ -125,6 +142,26 @@ Now select a game and click **구글 드라이브 → 선택 게임 동기화** 
   - Windows: `settings.json` and `gdrive_token.json` next to `SaveDeck.exe`
   - Steam Deck / Linux: `~/.config/SaveDeck/`
   - Copying these two files to another device skips typing and signing in. `gdrive_token.json` holds your sign-in. Do not share it.
+  - Always copy **both** files. The sign-in only works with the Client ID and secret that created it, and those are in `settings.json`. Copying only `gdrive_token.json` will not sign you in.
+  - Do not copy `projects.json` (your game list). Save paths differ per device.
+
+### Sign in on one device, then copy to the other
+
+`gdrive_token.json` and `settings.json` work the same **whether they were made on a PC or on a Steam Deck.** Connect and sign in on one device, then copy both files to the other device. You will not need to type anything or sign in again there.
+
+| Direction | Where to copy |
+|---|---|
+| PC → Steam Deck | Copy both files from the folder with `SaveDeck.exe` on the PC to `/home/deck/.config/SaveDeck/` on the Steam Deck. |
+| Steam Deck → PC | Copy both files from `/home/deck/.config/SaveDeck/` on the Steam Deck to the folder with `SaveDeck.exe` on the PC. |
+
+1. Close SaveDeck on the receiving device before copying.
+2. Put both files in the location above. Overwrite files with the same name.
+3. Start SaveDeck. The top shows **구글 드라이브: 연결됨** (Google Drive: connected).
+
+- If the `SaveDeck` folder does not exist on the Steam Deck, run SaveDeck once. It creates the folder.
+- `.config` is a hidden folder. In the Steam Deck file manager (Dolphin), press **Ctrl+H** to show it.
+- Move the files any way you like: USB drive, network share, the Google Drive website, and so on.
+- If the app is still in "Testing", the sign-in expires 7 days after you first signed in. The copied device expires on the same day.
 
 ---
 
@@ -172,6 +209,7 @@ What remains after publishing:
 | "Access blocked" or "app is in testing" on sign-in | Make sure the account is added as a test user (step 5). |
 | SaveDeck log says "로그인 정보 갱신 실패" | The 7-day Testing expiry. Sign in again or publish the app. |
 | "토큰 발급 실패: invalid_client" | Wrong Client ID or secret. Paste them again without spaces. |
+| Lost the client secret | See [Finding the client secret later](#finding-the-client-secret-later) and make a new one. |
 | "드라이브 오류 403 ... API has not been used" | The Drive API (step 2) is not enabled, or enabled in another project. |
 | The browser does not open | Check that a firewall is not blocking SaveDeck's local connection (127.0.0.1). Finish sign-in within 3 minutes. |
 | You want to delete the cloud files | Delete the `SaveDeck` folder in Drive, or use SaveDeck's **클라우드에서 삭제** (delete from cloud). Revoke access at <https://myaccount.google.com/permissions>. |
