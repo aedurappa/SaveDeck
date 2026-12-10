@@ -1,6 +1,6 @@
 [package]
 name = "savedeck"
-version = "2.11.0"
+version = "2.0.0"
 edition = "2021"
 authors = ["Aedurappa"]
 license = "GPL-3.0-only"
@@ -33,6 +33,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "links", "glow", "wayland", "x11"] }
 # eframe 의 기본 기능을 끄면 winit 기본 기능도 꺼지므로 직접 켠다 (eframe 기본 구성과 같게)
 winit = "0.30"
+raw-window-handle = "0.6"
 image = { version = "0.25", default-features = false, features = ["png"] }
 ab_glyph = "0.2"
 sys-locale = "0.3"

@@ -170,6 +170,7 @@ impl SaveDeckApp {
             _ => system_prefers_english(),
         });
         apply(&ctx);
+        super::titlebar::dark(cc);
         let font_msg = super::fonts::install(&ctx);
 
         let (tx, rx) = mpsc::channel();

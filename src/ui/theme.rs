@@ -28,6 +28,8 @@ pub fn apply(ctx: &egui::Context) {
         o.theme_preference = egui::ThemePreference::Dark;
         // 화면 배율은 창 크기에 맞춰 자동으로 정한다 (app.rs fit_scale)
         o.zoom_with_keyboard = false;
+        // 제목 표시줄 테마는 창을 만들 때 직접 지정한다 (titlebar.rs)
+        o.sync_window_theme = false;
     });
     let mut v = egui::Visuals::dark();
     v.panel_fill = BG;

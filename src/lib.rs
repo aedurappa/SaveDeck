@@ -15,7 +15,7 @@ pub mod sync_logic;
 pub mod update;
 
 pub const APP_NAME: &str = "SaveDeck";
-pub const APP_VERSION: &str = "2.11";
+pub const APP_VERSION: &str = "2.00";
 pub const APP_AUTHOR: &str = "Aedurappa";
 
 /// 다른 스레드에서 UI 로그로 보내는 함수
