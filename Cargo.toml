@@ -1,6 +1,6 @@
 [package]
 name = "savedeck"
-version = "2.0.0"
+version = "2.0.2"
 edition = "2021"
 authors = ["Aedurappa"]
 license = "GPL-3.0-only"
@@ -37,6 +37,10 @@ raw-window-handle = "0.6"
 image = { version = "0.25", default-features = false, features = ["png"] }
 ab_glyph = "0.2"
 sys-locale = "0.3"
+
+[features]
+# 확인용: 키보드·입력기 신호를 input_log.txt 에 기록 (배포 빌드에는 넣지 않음)
+inputlog = []
 
 [dev-dependencies]
 tempfile = "3"

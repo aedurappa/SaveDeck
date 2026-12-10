@@ -104,6 +104,9 @@ pub struct SaveDeckApp {
     confirm: Option<Confirm>,
     about: bool,
     update: Option<Upd>,
+    /// 리눅스 한글 입력: 지금 입력칸에 들어가 있는 조합 중 글자 수 (raw_input_hook)
+    #[cfg_attr(windows, allow(dead_code))]
+    ime: ImeFix,
 }
 
 fn now_hms() -> String {
@@ -218,8 +221,21 @@ impl SaveDeckApp {
             confirm: None,
             about: false,
             update: None,
+            ime: Default::default(),
             ctx,
         };
+        #[cfg(feature = "inputlog")]
+        {
+            use std::io::Write;
+            let path = savedeck::config::app_dir().join("input_log.txt");
+            if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+                let _ = writeln!(f, "==== SaveDeck {} input log start {}", savedeck::APP_VERSION, chrono::Local::now());
+                for k in ["XDG_SESSION_TYPE", "WAYLAND_DISPLAY", "DISPLAY", "XMODIFIERS", "GTK_IM_MODULE", "QT_IM_MODULE", "SDL_IM_MODULE", "LANG", "WINIT_UNIX_BACKEND"] {
+                    let _ = writeln!(f, "env {k}={}", std::env::var(k).unwrap_or_default());
+                }
+            }
+            app.log(format!("입력 기록 중: {}", path.display()));
+        }
         // 화면 확인용: SAVEDECK_OPEN=about / update / add 로 시작하면 해당 창을 연다
         match std::env::var("SAVEDECK_OPEN").as_deref() {
             Ok("about") => app.about = true,
@@ -1237,7 +1253,320 @@ impl SaveDeckApp {
     }
 }
 
+/// 리눅스(스팀덱) 한글 입력 보정.
+///
+/// 스팀덱(Wayland) 입력기는 조합 중 글자를 "조합 중" 으로 보내지 않고, 글쇠를 누를 때마다
+/// "앞 글자 1개 지우기 + 새 글자 넣기" 를 보낸다 (ㄹ → 로 → 롭 → 로보 → 봇).
+/// 창 라이브러리(winit)가 이 중 "지우기" 를 버리기 때문에 글자가 쌓인다(ㄹ로롭로보봇).
+/// 그래서 새로 들어온 글자가 바로 앞 글자를 이어서 조합한 것이면, 앞 글자를 지우고 넣는다.
+/// 조합 중 글자를 제대로 보내는 입력기(Preedit)도 그대로 처리한다.
+#[derive(Default)]
+#[cfg_attr(windows, allow(dead_code))]
+struct ImeFix {
+    /// 입력칸에 들어가 있는 조합 중 글자 수 (Preedit 방식 입력기)
+    preedit_chars: usize,
+    /// 마지막으로 넣은 한글 (아직 조합이 이어질 수 있는 글자)
+    composing: Option<char>,
+}
+
+/// 한글 글자를 자모로 푼다. 겹받침·겹모음도 낱자로 푼다 (닭 → ㄷㅏㄹㄱ, 과 → ㄱㅗㅏ).
+#[cfg(not(windows))]
+fn hangul_jamo(s: &str) -> Vec<char> {
+    const L: &[char] = &['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+    const V: &[char] = &['ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ', 'ㅘ', 'ㅙ', 'ㅚ', 'ㅛ', 'ㅜ', 'ㅝ', 'ㅞ', 'ㅟ', 'ㅠ', 'ㅡ', 'ㅢ', 'ㅣ'];
+    const T: &[char] = &['ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+    fn split(j: char, out: &mut Vec<char>) {
+        let pair: &[char] = match j {
+            'ㄳ' => &['ㄱ', 'ㅅ'],
+            'ㄵ' => &['ㄴ', 'ㅈ'],
+            'ㄶ' => &['ㄴ', 'ㅎ'],
+            'ㄺ' => &['ㄹ', 'ㄱ'],
+            'ㄻ' => &['ㄹ', 'ㅁ'],
+            'ㄼ' => &['ㄹ', 'ㅂ'],
+            'ㄽ' => &['ㄹ', 'ㅅ'],
+            'ㄾ' => &['ㄹ', 'ㅌ'],
+            'ㄿ' => &['ㄹ', 'ㅍ'],
+            'ㅀ' => &['ㄹ', 'ㅎ'],
+            'ㅄ' => &['ㅂ', 'ㅅ'],
+            'ㅘ' => &['ㅗ', 'ㅏ'],
+            'ㅙ' => &['ㅗ', 'ㅐ'],
+            'ㅚ' => &['ㅗ', 'ㅣ'],
+            'ㅝ' => &['ㅜ', 'ㅓ'],
+            'ㅞ' => &['ㅜ', 'ㅔ'],
+            'ㅟ' => &['ㅜ', 'ㅣ'],
+            'ㅢ' => &['ㅡ', 'ㅣ'],
+            _ => {
+                out.push(j);
+                return;
+            }
+        };
+        out.extend_from_slice(pair);
+    }
+    let mut out = Vec::new();
+    for c in s.chars() {
+        let u = c as u32;
+        if (0xAC00..=0xD7A3).contains(&u) {
+            let i = (u - 0xAC00) as usize;
+            split(L[i / 588], &mut out);
+            split(V[(i % 588) / 28], &mut out);
+            if i % 28 > 0 {
+                split(T[i % 28 - 1], &mut out);
+            }
+        } else {
+            split(c, &mut out);
+        }
+    }
+    out
+}
+
+#[cfg(not(windows))]
+fn is_hangul(c: char) -> bool {
+    matches!(c as u32, 0xAC00..=0xD7A3 | 0x3131..=0x3163)
+}
+
+/// `next` 가 조합 중이던 `prev` 를 고쳐 쓴 글자인가?
+/// 이어서 조합(로 → 롭, 롭 → 로보, 달 → 닭) 또는 조합 중 지우기(보 → ㅂ).
+#[cfg(not(windows))]
+fn continues_composition(prev: char, next: &str) -> bool {
+    let a = hangul_jamo(&prev.to_string());
+    let b = hangul_jamo(next);
+    if b.is_empty() || !next.chars().all(is_hangul) {
+        return false;
+    }
+    (b.len() > a.len() && b.starts_with(&a))
+        || (next.chars().count() == 1 && a.len() == b.len() + 1 && a.starts_with(&b))
+}
+
+#[cfg(not(windows))]
+fn rewrite_ime_events(events: &mut Vec<egui::Event>, st: &mut ImeFix) {
+    use egui::{Event, ImeEvent, Key, Modifiers};
+    if !events.iter().any(|e| matches!(e, Event::Ime(_))) {
+        // 다른 키·클릭·글자가 들어오면 조합은 끝난 것으로 본다
+        if events.iter().any(|e| {
+            matches!(
+                e,
+                Event::Key { pressed: true, .. }
+                    | Event::PointerButton { pressed: true, .. }
+                    | Event::Text(_)
+                    | Event::Paste(_)
+                    | Event::WindowFocused(_)
+            )
+        }) {
+            *st = ImeFix::default();
+        }
+        return;
+    }
+    let backspace = || Event::Key {
+        key: Key::Backspace,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::NONE,
+    };
+    let mut out = Vec::with_capacity(events.len() + 4);
+    for ev in events.drain(..) {
+        match ev {
+            Event::Ime(ImeEvent::Preedit { text, .. }) => {
+                out.extend((0..st.preedit_chars).map(|_| backspace()));
+                st.preedit_chars = text.chars().count();
+                if !text.is_empty() {
+                    st.composing = None;
+                    out.push(Event::Text(text));
+                }
+            }
+            Event::Ime(ImeEvent::Commit(text)) => {
+                if text.is_empty() || text == "\n" || text == "\r" {
+                    continue;
+                }
+                if st.preedit_chars > 0 {
+                    out.extend((0..st.preedit_chars).map(|_| backspace()));
+                    st.preedit_chars = 0;
+                    st.composing = None;
+                } else {
+                    if st.composing.is_some_and(|c| continues_composition(c, &text)) {
+                        out.push(backspace());
+                    }
+                    st.composing = text.chars().last().filter(|c| is_hangul(*c));
+                }
+                out.push(Event::Text(text));
+            }
+            Event::Ime(_) => {}
+            other => {
+                if matches!(
+                    other,
+                    Event::Key { pressed: true, .. }
+                        | Event::PointerButton { pressed: true, .. }
+                        | Event::Text(_)
+                        | Event::Paste(_)
+                        | Event::WindowFocused(_)
+                ) {
+                    *st = ImeFix::default();
+                }
+                out.push(other);
+            }
+        }
+    }
+    *events = out;
+}
+
+/// 확인용 빌드(--features inputlog): 글자·키·입력기 신호를 설정 폴더의 input_log.txt 에 남긴다
+#[cfg(feature = "inputlog")]
+fn input_log(events: &[egui::Event], tag: &str) {
+    use std::io::Write;
+    let lines: Vec<String> = events
+        .iter()
+        .filter(|e| matches!(e, egui::Event::Text(_) | egui::Event::Ime(_) | egui::Event::Key { .. }))
+        .map(|e| format!("{} {tag} {e:?}", chrono::Local::now().format("%H:%M:%S%.3f")))
+        .collect();
+    if lines.is_empty() {
+        return;
+    }
+    let path = savedeck::config::app_dir().join("input_log.txt");
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        for l in lines {
+            let _ = writeln!(f, "{l}");
+        }
+    }
+}
+
+#[cfg(all(test, not(windows)))]
+mod ime_tests {
+    use super::rewrite_ime_events;
+    use eframe::egui::{Event, ImeEvent, Key};
+
+    /// 입력칸이 받는 결과를 흉내 낸다: Text 는 뒤에 붙이고, Backspace 는 한 글자 지운다
+    fn apply(text: &mut String, events: &[Event]) {
+        for e in events {
+            match e {
+                Event::Text(t) => text.push_str(t),
+                Event::Key { key: Key::Backspace, pressed: true, .. } => {
+                    text.pop();
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn pre(s: &str) -> Event {
+        Event::Ime(ImeEvent::Preedit { text: s.into(), active_range_chars: None })
+    }
+
+    fn commit(s: &str) -> Event {
+        Event::Ime(ImeEvent::Commit(s.into()))
+    }
+
+    fn type_frames(frames: Vec<Vec<Event>>) -> String {
+        let (mut text, mut st) = (String::new(), super::ImeFix::default());
+        for mut f in frames {
+            rewrite_ime_events(&mut f, &mut st);
+            apply(&mut text, &f);
+        }
+        text
+    }
+
+    /// 스팀덱 방식: 글쇠마다 Preedit("") 들과 Commit(바뀐 글자) 만 온다
+    fn deck(commits: &[&str]) -> String {
+        type_frames(
+            commits
+                .iter()
+                .map(|c| vec![pre(""), pre(""), commit(c), pre("")])
+                .collect(),
+        )
+    }
+
+    #[test]
+    fn deck_robot_from_real_log() {
+        assert_eq!(deck(&["ㄹ", "로", "롭", "로보", "봇"]), "로봇");
+    }
+
+    #[test]
+    fn deck_compound_letters() {
+        // 닭, 과, 값
+        assert_eq!(deck(&["ㄷ", "다", "달", "닭"]), "닭");
+        assert_eq!(deck(&["ㄱ", "고", "과"]), "과");
+        assert_eq!(deck(&["ㄱ", "가", "갑", "값"]), "값");
+        // 닭이 → 달기 (받침이 다음 글자로 넘어감)
+        assert_eq!(deck(&["ㄷ", "다", "달", "닭", "달기"]), "달기");
+    }
+
+    #[test]
+    fn deck_new_syllable_is_appended() {
+        // 각 + ㄱ 는 이어지지 않으므로 따로 붙는다
+        assert_eq!(deck(&["ㄱ", "가", "각", "ㄱ"]), "각ㄱ");
+        // 봇 + ㅂ
+        assert_eq!(deck(&["ㅂ", "보", "봇", "ㅂ", "바"]), "봇바");
+    }
+
+    #[test]
+    fn deck_backspace_inside_composition() {
+        // 로보 다음 조합 중 지우기 → 로ㅂ
+        assert_eq!(deck(&["ㄹ", "로", "롭", "로보", "ㅂ"]), "로ㅂ");
+    }
+
+    #[test]
+    fn deck_space_ends_composition() {
+        let mut frames: Vec<Vec<Event>> = ["ㄱ", "가"].iter().map(|c| vec![commit(c)]).collect();
+        frames.push(vec![Event::Text(" ".into())]);
+        frames.push(vec![commit("ㄱ")]);
+        frames.push(vec![commit("가")]);
+        assert_eq!(type_frames(frames), "가 가");
+    }
+
+    #[test]
+    fn deck_english_mixed() {
+        let mut frames: Vec<Vec<Event>> = vec![vec![commit("Zelda")]];
+        frames.push(vec![commit("ㅅ")]);
+        frames.push(vec![commit("시")]);
+        assert_eq!(type_frames(frames), "Zelda시");
+    }
+
+    #[test]
+    fn robot_one_event_per_frame() {
+        // ㄹ ㅗ ㅂ ㅗ ㅅ → 로봇
+        let frames = vec![
+            vec![pre("ㄹ")],
+            vec![pre("로")],
+            vec![pre("롭")],
+            vec![commit("로")],
+            vec![pre("보")],
+            vec![pre("봇")],
+            vec![commit("봇")],
+        ];
+        assert_eq!(type_frames(frames), "로봇");
+    }
+
+    #[test]
+    fn robot_with_empty_preedits_and_batched_events() {
+        let frames = vec![
+            vec![pre(""), pre("ㄹ")],
+            vec![pre(""), pre("로"), pre("롭")],
+            vec![pre(""), commit("로"), pre("보")],
+            vec![pre(""), pre("봇")],
+            vec![pre(""), commit("봇")],
+        ];
+        assert_eq!(type_frames(frames), "로봇");
+    }
+
+    #[test]
+    fn keeps_existing_text_and_english() {
+        let mut frames = vec![vec![Event::Text("Zelda ".into())]];
+        frames.push(vec![pre("ㅅ")]);
+        frames.push(vec![pre("시")]);
+        frames.push(vec![commit("시")]);
+        assert_eq!(type_frames(frames), "Zelda 시");
+    }
+}
+
 impl eframe::App for SaveDeckApp {
+    #[cfg(not(windows))]
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        #[cfg(feature = "inputlog")]
+        input_log(&raw_input.events, "IN ");
+        rewrite_ime_events(&mut raw_input.events, &mut self.ime);
+        #[cfg(feature = "inputlog")]
+        input_log(&raw_input.events, "OUT");
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = &ui.ctx().clone();
         fit_scale(ctx, ui.max_rect().size());
